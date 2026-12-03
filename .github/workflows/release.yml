@@ -1,0 +1,92 @@
+name: Build & Release
+
+# 打 tag（v*）时自动构建并发布 Release；也可手动触发只产出构建产物
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 构建前端
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: 打包 exe
+        run: python -m PyInstaller --noconfirm --clean mp-hawk.spec
+
+      - name: 压缩分发包
+        shell: pwsh
+        run: |
+          $name = "mp-hawk-${{ github.ref_name }}-win-x64.zip"
+          Compress-Archive -Path "dist\mp-hawk" -DestinationPath $name
+          $size = [math]::Round((Get-Item $name).Length / 1MB, 1)
+          Write-Host "产物: $name ($size MB)"
+          "ASSET_NAME=$name" >> $env:GITHUB_ENV
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: mp-hawk-win-x64
+          path: mp-hawk-*-win-x64.zip
+          retention-days: 14
+
+      - name: 发布 Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ASSET_NAME }}
+          draft: false
+          prerelease: false
+          body: |
+            ## 下载与使用
+
+            1. 下载下方 `mp-hawk-*-win-x64.zip`
+            2. 解压到任意目录（**不要**直接双击压缩包里的 exe）
+            3. 双击 `mp-hawk.exe`
+
+            首次启动会自动在 `%APPDATA%\mp-hawk` 建立本地数据库。
+
+            ## 首次使用
+
+            1. 左侧「登录账号」→「扫码登录」→ 在弹出的窗口点右上角「登录」→ 手机微信扫码
+            2. 左侧「公众号」→「添加公众号」→ 粘贴该号任意一篇文章链接
+            3. 等待首轮采集（新号会立即入队一次）
+
+            ## 环境要求
+
+            - Windows 10 1803+ / Windows 11
+            - WebView2 Runtime（Win11 自带；Win10 若缺失需[下载安装](https://developer.microsoft.com/microsoft-edge/webview2/)）
+
+            ## 说明
+
+            本工具仅采集公众号文章的标题、发布时间、原文链接与正文，用于个人订阅内容的本地归档。请遵守微信读书用户协议，勿用于批量抓取或商业分发。

@@ -29,7 +29,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import db, login_flow, paths, weread
+from . import VERSION, db, login_flow, paths, weread
 from .notify import KINDS
 from .worker import feed_gap_seconds, worker
 
@@ -84,7 +84,7 @@ async def me():
 @app.get("/api/app/info")
 async def app_info():
     return {
-        "version": "1.0.0",
+        "version": VERSION,
         "data_dir": str(paths.data_dir()),
         "db_path": str(paths.db_path()),
         "worker_running": worker.running,

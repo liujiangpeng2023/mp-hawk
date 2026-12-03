@@ -1,0 +1,160 @@
+/* ===== mp-hawk UI 全面优化（2026-11-21）：对照 ui-design-standard 技能审查后统一视觉层 =====
+   原则：只动视觉/交互层，token 化统一，列表五态齐（hover/focus/disabled/loading/empty） */
+:root{
+  --primary:#0f766e; --primary-h:#115e59; --primary-soft:rgba(15,118,110,.08);
+  --bg:#f8fafc; --card:#ffffff; --card2:#f1f5f9;
+  --border:#e2e8f0; --border2:#cbd5e1;
+  --text:#0f172a; --muted:#64748b; --muted2:#94a3b8;
+  --green:#059669; --red:#dc2626; --yellow:#d97706; --blue:#2563eb;
+  --green-bg:#ecfdf5; --green-bd:#a7f3d0; --red-bg:#fef2f2; --red-bd:#fecaca;
+  --yellow-bg:#fffbeb; --yellow-bd:#fde68a;
+  --sidebar-bg:#0e131f; --sidebar-fg:#cbd5e1; --sidebar-fg-muted:#64748b;
+  --radius:12px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --shadow-1:0 1px 2px rgba(15,23,42,.05),0 4px 12px -6px rgba(15,23,42,.06);
+  --shadow-2:0 24px 64px -16px rgba(15,23,42,.28);
+}
+html.dark{
+  --bg:#0b0f19; --card:#111827; --card2:#1a2332;
+  --border:#1f293d; --border2:#334155;
+  --text:#f1f5f9; --muted:#94a3b8; --muted2:#64748b;
+  --green-bg:rgba(5,150,105,.12); --green-bd:rgba(5,150,105,.35);
+  --red-bg:rgba(220,38,38,.12); --red-bd:rgba(220,38,38,.35);
+  --yellow-bg:rgba(217,119,6,.12); --yellow-bd:rgba(217,119,6,.35);
+  --primary-soft:rgba(20,184,166,.10);
+  --shadow-1:0 1px 2px rgba(0,0,0,.3),0 4px 12px -6px rgba(0,0,0,.35);
+  --shadow-2:0 24px 64px -16px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei",-apple-system,system-ui,sans-serif;font-size:14px;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+
+/* ===== EP 变量桥接（全站组件自动继承主题 token） =====
+   必须写成 :root, html.dark：
+   - :root 与 EP 默认变量同特异性，靠加载顺序（本文件最后）胜出
+   - html.dark 与 EP 暗色变量同特异性，同样靠顺序胜出
+   只写 html 会输给 EP 的 :root，暗色下组件保持浅色 → 白底白字 */
+:root, html.dark{--el-color-primary:#0f766e;--el-color-primary-dark-2:#115e59;--el-color-success:#059669;
+  --el-color-danger:#dc2626;--el-color-warning:#d97706;--el-color-error:#dc2626;
+  --el-bg-color:var(--card);--el-bg-color-page:var(--bg);--el-bg-color-overlay:var(--card);
+  --el-border-color:var(--border);--el-border-color-light:var(--border);--el-border-color-lighter:var(--border);
+  --el-border-color-extra-light:var(--border);--el-border-color-dark:var(--border2);--el-border-color-darker:var(--border2);
+  --el-text-color-primary:var(--text);--el-text-color-regular:var(--text);--el-text-color-secondary:var(--muted);
+  --el-text-color-placeholder:var(--muted2);--el-text-color-disabled:var(--muted2);
+  --el-fill-color:var(--card2);--el-fill-color-light:var(--card2);--el-fill-color-lighter:var(--card2);
+  --el-fill-color-extra-light:var(--card);--el-fill-color-blank:var(--card);
+  --el-fill-color-dark:var(--border);--el-fill-color-darker:var(--border2);
+  --el-disabled-bg-color:var(--card2);--el-disabled-text-color:var(--muted2);--el-disabled-border-color:var(--border);
+  --el-mask-color:rgba(0,0,0,.55);
+  --el-border-radius-base:8px}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:9999px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted2)}
+::-webkit-scrollbar-track{background:transparent}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tnum{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tc{text-align:center}
+
+/* ===== 全局共享：页头与工具条（列表页统一节奏） ===== */
+.page-head{display:flex;align-items:baseline;gap:12px;margin:4px 0 14px;flex-wrap:wrap}
+.page-head h2{font-size:21px;font-weight:700;margin:0;letter-spacing:-.01em}
+.page-head .sub{font-size:12.5px;color:var(--muted);font-weight:400}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.toolbar .stat{font-size:13px;color:var(--muted)}
+.toolbar .stat b{color:var(--text);font-weight:600}
+.toolbar .grow{flex:1}
+.sub-h{font-size:12px;color:var(--muted);font-weight:400;margin-left:10px}
+
+/* ===== 矮屏自适应：优先密度压缩（间距/行高），不全页缩小 ===== */
+@media (max-height:820px) and (min-height:601px){
+  .main{padding:6px 20px 16px}
+  .topbar{height:48px}
+  .page-head{margin-bottom:8px}
+  .el-table--default .el-table__cell{padding:5px 12px}
+}
+@media (max-height:700px) and (min-height:601px){
+  .el-table--default .el-table__cell{padding:3px 12px}
+  .el-table td.el-table__cell .cell{min-height:20px}
+}
+/* 极端矮屏（Windows 150%+ 缩放后可视高 <600px）才全页 zoom 兜底，避免与密度档双重缩小 */
+@media (max-height:600px){html{zoom:.85}}
+@media (max-height:520px){html{zoom:.75}}
+
+/* ===== 状态胶囊：全站统一语义（浅底描边圆角胶囊 + 前置小圆点） ===== */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:9999px;font-size:11.5px;font-weight:600;line-height:1.5;white-space:nowrap}
+.pill::before{content:'';width:5px;height:5px;border-radius:9999px;background:currentColor;flex-shrink:0}
+.pill.new{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
+.pill.skip,.pill.round{background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+.pill.fail{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+.pill.risk,.pill.restricted{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-bd)}
+.pill.plain{background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+.pill.plain::before{display:none}
+
+/* ===== 状态小圆点（在线/调度等非胶囊场景） ===== */
+.st-dot{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.st-dot::before{content:'';width:7px;height:7px;border-radius:9999px;background:currentColor;flex-shrink:0}
+.st-dot.ok{color:var(--green)}
+.st-dot.ok::before{box-shadow:0 0 0 3px var(--green-bg)}
+.st-dot.off{color:var(--muted2)}
+.st-dot.warn{color:var(--yellow)}
+.st-dot.run{color:var(--primary)}
+.st-dot.bad{color:var(--red)}
+
+/* ===== EP 表格：全局白卡质感 + 密度统一 ===== */
+.el-table{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  box-shadow:var(--shadow-1);overflow:hidden;
+  --el-table-row-hover-bg-color:var(--primary-soft);
+  --el-table-header-bg-color:var(--card2);--el-table-tr-bg-color:var(--card);--el-table-bg-color:var(--card)}
+.el-table thead th.el-table__cell{font-weight:600;color:var(--muted);background:var(--card2);font-size:12px;letter-spacing:.03em}
+.el-table .el-table__cell{padding:5px 0}
+.el-table .cell{line-height:1.45;min-height:0}
+.el-table td.el-table__cell .cell{display:flex;align-items:center;min-height:24px}
+.el-table--default .el-table__cell{padding:8px 12px}
+.el-table .el-table__row{transition:background-color .12s ease}
+/* 异常行淡红底（row-class-name="row-bad"） */
+.el-table .row-bad td.el-table__cell{background:var(--red-bg)}
+.el-table .row-bad:hover td.el-table__cell{background:#fee6e6}
+html.dark .el-table .row-bad td.el-table__cell{background:rgba(220,38,38,.10)}
+/* 暗色下表格底色跟随 */
+html.dark .el-table,.el-table tr,.el-table td.el-table__cell{background-color:transparent}
+
+/* ===== 骨架屏加载态（定稿：一律骨架块，不用转圈文字/v-loading） ===== */
+.skel-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;
+  box-shadow:var(--shadow-1)}
+.skel-row{display:flex;align-items:center;gap:16px;padding:11px 14px;border-bottom:1px solid var(--border)}
+.skel-row:last-child{border-bottom:0}
+.skel{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--card2) 25%,var(--border) 45%,var(--card2) 65%);
+  background-size:400% 100%;animation:skel 1.3s ease infinite}
+.skel.s-a{width:18%}.skel.s-b{flex:1}.skel.s-c{width:12%}.skel.s-d{width:9%}
+@keyframes skel{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}}
+
+/* ===== 空状态：统一细分文案容器（表格内嵌/整块两种） ===== */
+.empty-tip{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:13px;padding:10px 0}
+.empty-tip .e-act{color:var(--primary);cursor:pointer;font-size:12.5px}
+.empty-tip .e-act:hover{text-decoration:underline}
+.el-empty{--el-empty-padding:36px 0}
+.el-empty__description p{color:var(--muted);font-size:13px}
+
+/* ===== 弹窗 / 消息 / 分页 / 按钮细节 ===== */
+.el-dialog{border-radius:var(--radius);box-shadow:var(--shadow-2)}
+.el-dialog__header{padding:16px 20px 12px;margin-right:0;border-bottom:1px solid var(--border)}
+.el-dialog__title{font-weight:600;font-size:15px}
+.el-dialog__body{padding:18px 20px}
+.el-dialog__footer{padding:12px 20px 16px;border-top:1px solid var(--border)}
+.el-message{border-radius:10px;box-shadow:0 8px 24px -8px rgba(15,23,42,.18)}
+.el-pagination{--el-pagination-button-height:28px;gap:2px}
+.el-button--primary{letter-spacing:.02em}
+.el-button.is-link{--el-button-hover-bg-color:var(--primary-soft)}
+.el-select-dropdown,.el-picker-panel{border-radius:10px}
+/* 输入框聚焦统一品牌色（外发光圈） */
+.el-input__wrapper:focus-within,.el-textarea__inner:focus{box-shadow:0 0 0 1px var(--primary) inset,0 0 0 2px var(--primary-soft)!important}
+
+/* ===== 键盘可达性：全局 focus-visible 焦点环（品牌色） ===== */
+:focus-visible{outline:2px solid rgba(20,184,166,.55);outline-offset:2px;border-radius:4px}
+.el-button:focus-visible,.el-input__wrapper:focus-visible,.el-select__wrapper:focus-visible{outline:2px solid rgba(20,184,166,.55);outline-offset:2px}
+
+/* ===== 页面切换微渐入 ===== */
+.fade-enter-active{transition:opacity .18s ease,transform .18s ease}
+.fade-enter-from{opacity:0;transform:translateY(4px)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

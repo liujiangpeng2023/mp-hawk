@@ -1,0 +1,18 @@
+data/
+__pycache__/
+*.pyc
+.DS_Store
+
+# 前端依赖与构建产物
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+
+# 打包中间产物与输出
+build/
+dist/
+
+# 本地临时文件
+.tmp/
+.learnings/
+.workbuddy/
